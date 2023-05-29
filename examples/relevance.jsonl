@@ -1,0 +1,4 @@
+{"query":"\"low tide\"","relevant":["marine/pool.md"]}
+{"query":"temperature in:forest","relevant":["forest/stream.md"]}
+{"query":"tide -pool","relevant":["marine/pier.txt"]}
+{"query":"inspect","relevant":["marine/pier.txt","marine/pool.md","forest/nest.md"]}

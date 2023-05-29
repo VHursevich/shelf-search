@@ -2,10 +2,15 @@ name: Check
 on: [push, pull_request]
 permissions:
   contents: read
-
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 -m unittest -v && python3 example.py
+      - run: python3 -m unittest -v
+      - name: Build and query the example index in separate processes
+        run: |
+          python3 -m shelf index examples/field-notes
+          python3 -m shelf find 'temperature in:forest' --json
+          python3 -m shelf evaluate examples/relevance.jsonl -k 3 > scores.json
+          python3 -c "import json; assert json.load(open('scores.json'))['recall'] == 1"
