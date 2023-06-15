@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Shelf Search</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#282823;background:#f6f5f2;font:16px/1.53 Arial,sans-serif}
+header,section,main,footer{max-width:1220px;margin:auto;padding:20px 34px}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding-top:27px;border-bottom:1px solid #d6d4cd}
+h1,h2,h3,p{margin:0}
+h1{font-size:23px;letter-spacing:-.05em;display:flex;align-items:center;gap:12px}
+h1 svg{width:26px;height:26px}
+small,.mono,footer,aside,.stats,th,td{font:13px/1.55 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+small,footer,aside,.muted{color:#64635d}
+button,input,select{font:inherit;color:inherit}
+button,select{background:transparent;cursor:pointer;border:0;padding:5px 8px}
+button:disabled{opacity:.5;cursor:default}
+button:not(:disabled):hover{background:#e2e1da}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #455bce;outline-offset:3px}
+#search{background:transparent;border:0;outline:0;flex:1;min-width:0;font:500 clamp(31px,4vw,48px)/1.2 Arial,sans-serif;letter-spacing:-.04em;padding:0}
+.searchbar{display:flex;align-items:center;gap:14px;border-bottom:2px solid #282823;padding:12px 0}
+.searchbar:focus-within{border-color:#455bce}
+.searchbar svg{width:30px}
+#mode{font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#mode button{border:1px solid #b5b4aa;padding:5px 14px}
+#mode button[aria-pressed=true]{background:#22251e;color:white;border-color:#22251e}
+#mode label{margin-left:8px}
+#mode input[type=checkbox]{accent-color:#363d30}
+#tuning{display:flex;align-items:center;gap:8px;font-size:14px}
+#tuning input{width:92px;accent-color:#343b32}
+#controls{margin-top:16px}
+#examples{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding-top:10px;font-size:14px}
+#examples button{padding:1px 5px;text-decoration:underline;text-decoration-color:#a3a398;text-underline-offset:3px}
+main{display:grid;grid-template-columns:37% 1fr;padding-top:4px;align-items:start}
+section{padding-top:12px}
+#results{border-top:1px solid #c9c7bc;overflow:auto;max-height:68vh}
+#results button{display:grid;grid-template-columns:24px minmax(0,1fr) 58px;gap:8px;align-items:center;padding:17px 12px;width:100%;text-align:left;border-bottom:1px solid #cfcdc4}
+#results .title{display:block;font:600 16px/1.35 Arial,sans-serif}
+#results small{display:block;font-size:12px}
+#results .score{text-align:right;font-size:14px}
+#results button[aria-current=true]{background:#f9e679}
+article{background:white;padding:30px 38px;min-height:450px;box-shadow:0 2px 6px #2626220a;border:1px solid #dad9d3}
+article h2{margin:12px 0 18px;font:600 clamp(24px,2.4vw,34px)/1.12 Arial,sans-serif;letter-spacing:-.045em}
+article p{font-size:17px;line-height:1.55;margin-bottom:14px;max-width:72ch;white-space:pre-wrap}
+article,nav,td,th{overflow-wrap:anywhere;min-width:0}
+mark{background:#fff0a5;padding:0 1px}
+table{width:100%;text-align:right;border-collapse:collapse;table-layout:fixed;margin:24px 0 8px}
+td,th{border-bottom:1px solid #dfded7;padding:6px 2px}
+th:first-child,td:first-child{text-align:left;width:30%}
+th{color:#66665d}
+td:last-child{font-weight:bold;background:#f5f4ef}
+aside{margin-bottom:20px}
+.stats{border-bottom:1px solid #c6c6bd;padding:0 0 12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#grades{border-top:1px solid #deded7;padding-top:14px;margin-top:18px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+#grades button{width:32px;height:32px;border:1px solid #aaa99f}
+#grades button[aria-pressed=true]{background:#272722;color:white}
+footer{padding-top:12px;border-top:1px solid #d6d4cd}
+footer button{border:1px solid #bbbbae}
+details{width:100%;max-width:85ch}
+summary{cursor:pointer}
+#problem{color:#953719}
+@media(max-width:740px){header,main,footer,section{padding:15px 16px}header{gap:4px}main{display:block;padding-top:0}#results{max-height:202px}#results button{padding:10px 8px;grid-template-columns:15px 1fr 48px}article{padding:20px 14px}#mode{gap:5px;font-size:14px}#mode label{margin-left:0}#mode button{padding:5px 8px}article p{font-size:16px}.searchbar{padding:3px 0 10px}#examples{font-size:13px}#tuning{font-size:13px}td,th{font-size:11px}}
+</style>
+<header>
+<h1><svg viewBox="0 0 28 28" aria-hidden="true"><path stroke="currentColor" stroke-width="4" d="M3 3v22M10 3v22M16 4l8 21"/></svg>Shelf Search</h1>
+<small id="size"></small>
+</header>
+<section aria-label="Search">
+<div class="searchbar"><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M19 19l9 9"/></svg>
+<input type="search" id="search" autocomplete="off" spellcheck="false" aria-label="Search notes" placeholder="Search notes"></div>
+<div id="examples"></div>
+<div id="controls" class="row"><div id="mode">
+<button id="bm25">BM25</button><button id="frequency">Word count</button>
+<label><input type="checkbox" id="all"> All words</label>
+</div>
+<label id="tuning">Length penalty <input id="b" type="range" min="0" max="1" step=".05" value=".75"><output id="weight" for="b">0.75</output></label></div>
+<div id="problem" role="status"></div>
+</section>
+<main><nav aria-label="Search results" id="results"></nav><article aria-live="polite"></article></main>
+<footer>
+<span id="progress"></span>
+<div class="row"><button id="save">Export judgments ↓</button><button id="reset">Clear labels</button></div>
+<details><summary>How to compare the rankings</summary>
+<p>Choose a query. Switch between weighted word count and BM25. Both count a title hit twice. BM25 also discounts common terms, repeated words and long documents. Set the length penalty to zero to disable the length adjustment.</p>
+<p>Select any result to inspect it. Grade its relevance from 0 (unrelated) to 4 (exact answer). A second click clears a grade. Labels are kept for each query in this tab only. The export includes both rankings at the current length penalty, note paths and your labels. It contains no note bodies.</p>
+<p>Quotes require a phrase. Prefix a word with a minus to exclude it. Restrict results by folder with in:folder. This file works offline. All indexed text is embedded in the file.</p>
+</details>
+</footer>
+<script id="data" type="application/json">[{"path":"audio/hiss.md","title":"A quiet channel","body":"With the input muted, one channel carries a low hiss. Swapping the cables leaves the noise on the same side of the recorder.\n\nCheck the gain and measure ten seconds of quiet on both channels. Track the DC offset separately from the AC level.\n"},{"path":"audio/manual.md","title":"Recorder menu notes","body":"The settings menu has a clock tab, a battery tab and a storage tab. Under clock, change the display between 12-hour and 24-hour time. The clock setting is retained for a few minutes after removing the batteries.\n\nA clock icon beside a take marks a scheduled start. The wall clock only controls the start time. It does not set the sampling rate.\n"},{"path":"audio/recorders.md","title":"Clock drift between recorders","body":"Two clicks, recorded an hour apart. After aligning the first click, the second is 2304 samples late at 48 kHz. That is a drift of 48 milliseconds over 3600 seconds, or roughly 13.3 parts per million.\n\nTo map the slow timeline back to the reference, use both click positions as anchors. Keep the uncorrected track for comparison. An abrupt jump halfway through suggests a dropped buffer instead.\n"},{"path":"audio/tunnel.md","title":"One clap under the bridge","body":"The reflection arrived 90 milliseconds after the direct sound. With a sound speed of 343 metres per second the extra path is about 31 metres.\n\nCheck the first reflection on both channels. In a tunnel, later reflections can be louder than the first one.\n"},{"path":"field/current.md","title":"Drift along the north shore","body":"A floating marker moved 180 metres along the shore in fifteen minutes. The average drift speed was about 0.2 metres per second.\n\nThe wind changed direction during the final five minutes. Log a second track with a submerged marker to separate surface drift from the current.\n"},{"path":"field/echo.md","title":"Rain on a metal roof","body":"Individual clicks merge into a steady noise as the shower intensifies. Count peaks only while there is enough quiet time between drops.\n\nThe nearby bridge adds a second reflection on windy days. Compare the click count with the rain gauge at the edge of the field.\n"},{"path":"field/gauge.md","title":"A rain gauge under trees","body":"The gauge near the trees continued to register light rain for twelve minutes after the open gauge stopped. Water draining from the branches explains the delay.\n\nSwitch the two gauges before the next shower. A difference that stays with the location points to a placement effect.\n"},{"path":"motion/aisle.md","title":"Passing in a narrow aisle","body":"One robot waits in a side pocket until the other clears the aisle. Reserving the first path for the full horizon can leave no route back.\n\nCompare the last arrival time with the sum of travel times. A one-step detour can reduce the total waiting time for both vehicles.\n"},{"path":"motion/clock.md","title":"Synchronize the wheel clocks","body":"The left wheel clock gained four samples over a ten-minute run. A single time offset fixes the start and leaves a visible turn at the finish.\n\nTap both encoders with a common reference at the start and the end. Use the two anchors to fit a linear clock correction. Replay the straight section before calibrating the wheel diameter.\n"},{"path":"motion/drift.md","title":"Gyro drift at rest","body":"The platform sits still while the heading drifts. A bias of 0.1 degrees per second accumulates six degrees per minute.\n\nLeave the logger running through warm-up. Measure the bias on the final quiet stretch and check a different run to see whether it holds.\n"},{"path":"motion/rollers.md","title":"Wheel slip on a polished floor","body":"The right wheel lost contact near the turn. Wheel counts continued rising while the external position trace stopped.\n\nRepeat the turn on carpet. If the heading error changes sign with the surface, check traction before changing the axle width.\n"},{"path":"optics/focus.md","title":"Focus breathing","body":"The frame changes size as the lens focuses from near to far. Put a ruler against a flat target. Record the distance between two marks in pixels for each focus setting.\n\nA larger aperture makes a missed focus easier to see. It does not remove the change in framing.\n"},{"path":"optics/reflection.md","title":"A second reflection in glass","body":"The front and back faces of a window reflect the same light. At a shallow viewing angle the two images separate.\n\nHold the camera still and change the angle of the glass. The second reflection should move relative to the first. A polarizing filter changes the intensity of both.\n"},{"path":"optics/stack.md","title":"Stacking a focus sequence","body":"Fix exposure and white balance. Align the frames before selecting the sharp regions. A small shift near a thin edge can make a halo wider than the original feature.\n\nPhotograph a ruler in the first frame so the result retains a useful scale.\n"}]</script>
+<script>
+'use strict';
+// This file is also run directly under Node to compare the two implementations.
+function fold(s) {
+  return s.normalize('NFC').toLowerCase().replace(/ß/g, 'ss').replace(/ς/g, 'σ');
+}
+function words(s) { return fold(s).match(/[\p{L}\p{N}]+/gu) || []; }
+function query(text) {
+  if (text.length > 512) throw Error('Use at most 512 characters');
+  const positive = new Set(), negative = new Set(), phrases = [];
+  let folder = '';
+  for (const [, quoted, word, invalid] of text.matchAll(/"([^"]*)"|([^\s"]+)|(")/g)) {
+    if (invalid) throw Error('Close the quotation mark');
+    if (quoted !== undefined) {
+      const phrase = words(quoted);
+      if (!phrase.length) throw Error('Enter a nonempty phrase');
+      phrases.push(phrase);
+      for (const w of phrase) positive.add(w);
+    } else if (word.startsWith('in:')) {
+      const key = word.slice(3).replace(/^\/+|\/+$/g, '');
+      if (!key || folder) throw Error('Use one folder name');
+      folder = key + '/';
+    } else {
+      const dest = word.startsWith('-') ? negative : positive;
+      for (const w of words(word)) dest.add(w);
+    }
+  }
+  if (!positive.size) throw Error('Enter a word or phrase');
+  return {positive: [...positive], negative: [...negative], phrases, folder};
+}
+
+function indexNotes(records) {
+  const df = new Map(), docs = [];
+  let size = 0;
+  for (const {title, path, body} of records) {
+    const heading = words(title), content = words(body), counts = new Map();
+    function add(list, weight) {
+      for (const w of list) counts.set(w, (counts.get(w) || 0) + weight);
+    }
+    add(heading, 2);
+    add(content, 1);
+    const length = heading.length + content.length;
+    size += length;
+    for (const term of counts.keys()) df.set(term, (df.get(term) || 0) + 1);
+    docs.push({title, path, body, counts, length, heading, content});
+  }
+  return {df, docs, avg: size / Math.max(1, docs.length) || 1};
+}
+
+function contains(tokens, phrase) {
+  return tokens.some((w, i) => w === phrase[0] && phrase.every((p, j) => tokens[i + j] === p));
+}
+
+function rank(index, text, b = .75, all = false) {
+  const q = query(text);
+  const hits = [];
+  for (const doc of index.docs) {
+    if (!doc.path.startsWith(q.folder) || q.negative.some(w => doc.counts.has(w))) continue;
+    if (all && !q.positive.every(w => doc.counts.has(w))) continue;
+    if (q.phrases.some(p => !contains(doc.heading,p) && !contains(doc.content,p))) continue;
+    const terms = [], norm = 1.2 * (1 - b + b * doc.length / index.avg);
+    let score = 0, count = 0;
+    for (const word of q.positive) {
+      const tf = doc.counts.get(word) || 0;
+      if (!tf) continue;
+      const df = index.df.get(word);
+      const idf = Math.log1p((index.docs.length - df + .5) / (df + .5));
+      const part = idf * tf * 2.2 / (tf + norm);
+      terms.push({word, tf, df, idf, part});
+      score += part;
+      count += tf;
+    }
+    if (count) hits.push({doc, terms, score, count});
+  }
+  const by = key => (a, b) => b[key] - a[key] || (a.doc.path < b.doc.path ? -1 : a.doc.path > b.doc.path ? 1 : 0);
+  return {bm25: [...hits].sort(by('score')), frequency: [...hits].sort(by('count')), words:q.positive};
+}
+
+if (typeof module !== 'undefined') module.exports = {rank, indexNotes, query};
+
+const $ = s => document.querySelector(s);
+const records = JSON.parse($('#data').textContent);
+const index = indexNotes(records);
+const examples = records.some(r=>r.path==='audio/recorders.md')
+  ? ['clock drift', '"rain gauge"', 'reflection -glass', 'in:motion wheel']
+  : [...new Set(index.docs.flatMap(d => d.heading.slice(0,1)))].slice(0,4);
+const labels = new Map();
+let mode = 'bm25', queryKey, ranking, focusPath, hits;
+const view = $('article'), results = $('#results');
+
+function el(tag, text, cls) {
+  const x = document.createElement(tag);
+  x.textContent = text;
+  if (cls) x.className = cls;
+  return x;
+}
+function highlight(node, text) {
+  for (const piece of text.split(/([\p{L}\p{N}\p{M}]+)/gu)) {
+    if (ranking.words.includes(fold(piece))) node.append(el('mark', piece));
+    else node.append(piece);
+  }
+  return node;
+}
+function fmt(v) { return v.toFixed(3); }
+function updateLabels() {
+  let total = 0;
+  for (const entries of labels.values()) total += entries.size;
+  $('#progress').textContent = total + ' grades across ' + labels.size + ' queries · local to this tab';
+  $('#save').disabled = $('#reset').disabled = !total;
+}
+function inspect() {
+  view.replaceChildren();
+  if (!hits?.length) {
+    view.append(el('h2','No matching notes'), el('p','Try fewer words, or remove a folder filter.'));
+    return;
+  }
+  const hit = hits.find(h => h.doc.path === focusPath) || hits[0];
+  const d = hit.doc;
+  focusPath = d.path;
+  const rankOf = list => list.findIndex(h => h.doc.path === d.path) + 1;
+  const stats = el('div','','stats');
+  stats.append(el('span',d.path),el('span','BM25 #'+rankOf(ranking.bm25)+'  /  Count #'+rankOf(ranking.frequency)));
+  view.append(stats, highlight(el('h2',''), d.title));
+  for (const para of d.body.trim().split(/\n\s*\n/)) view.append(highlight(el('p',''), para));
+  const table = el('table','');
+  const head = el('tr','');
+  for (const key of ['Word','Count','Docs','IDF','BM25']) head.append(el('th',key));
+  table.append(head);
+  for (const t of hit.terms) {
+    const row = el('tr','');
+    for (const x of [t.word,t.tf,t.df,fmt(t.idf),fmt(t.part)]) row.append(el('td',x));
+    table.append(row);
+  }
+  view.append(table,el('aside',d.length+' words · average '+index.avg.toFixed(1)+' · total BM25 '+fmt(hit.score)));
+  const grades = el('div','Relevance'); grades.id='grades';
+  for (let grade=0; grade<=4; grade++) {
+    const button = el('button',grade);
+    const selected = labels.get(queryKey)?.get(d.path) === grade;
+    button.setAttribute('aria-pressed',String(selected));
+    button.onclick = () => {
+      if (!labels.has(queryKey)) labels.set(queryKey,new Map());
+      const set = labels.get(queryKey);
+      if (selected) set.delete(d.path); else set.set(d.path,grade);
+      if (!set.size) labels.delete(queryKey);
+      refresh(true);
+      $('#grades').querySelectorAll('button')[grade].focus({preventScroll:true});
+    };
+    grades.append(button);
+  }
+  grades.append(el('small','0 unrelated · 4 exact'));
+  view.append(grades);
+}
+function refresh(keep) {
+  $('#problem').textContent = '';
+  const text = $('#search').value.trim(), all = $('#all').checked;
+  const penalty = +$('#b').value;
+  $('#weight').textContent = penalty.toFixed(2);
+  if (!keep) focusPath = undefined;
+  for (const key of ['bm25','frequency']) $('#'+key).setAttribute('aria-pressed',String(key===mode));
+  queryKey = JSON.stringify([text,all]);
+  results.replaceChildren();
+  try {
+    ranking = rank(index,text,penalty,all);
+    hits = ranking[mode];
+  } catch (e) {
+    hits = [];
+    $('#problem').textContent = e.message;
+  }
+  updateLabels();
+  inspect();
+  let active;
+  hits.forEach((h,i) => {
+    const item = el('button','');
+    const info = el('span','');
+    const grade = labels.get(queryKey)?.get(h.doc.path);
+    info.append(el('span',h.doc.title,'title'),el('small',h.doc.path+(grade==null?'':' · grade '+grade)));
+    item.append(el('small',i+1),info,el('span',mode==='bm25'?fmt(h.score):h.count,'score mono'));
+    if (focusPath === h.doc.path) {
+      item.setAttribute('aria-current','true');
+      active = item;
+    }
+    item.onclick = () => {focusPath=h.doc.path;refresh(true);results.querySelector('[aria-current]').focus({preventScroll:true});};
+    results.append(item);
+  });
+  if (!keep) results.scrollTop=0;
+  else if (active) {
+    const rect=active.getBoundingClientRect(), box=results.getBoundingClientRect();
+    if (rect.top<box.top) results.scrollTop += rect.top-box.top;
+    if (rect.bottom>box.bottom) results.scrollTop += rect.bottom-box.bottom;
+  }
+}
+
+$('#size').textContent = records.length+' notes · '+index.df.size+' terms';
+$('#examples').append(el('span','Try','muted'));
+for (const example of examples) {
+  const b=el('button',example);
+  b.onclick=()=>{$('#search').value=example;refresh(false);};
+  $('#examples').append(b);
+}
+$('#search').value=examples[0] || '';
+$('#search').oninput=$('#all').onchange=()=>refresh(false);
+$('#b').oninput=()=>refresh(true);
+$('#bm25').onclick=()=>{mode='bm25';refresh(false);};
+$('#frequency').onclick=()=>{mode='frequency';refresh(false);};
+$('#reset').onclick=()=>{if(confirm('Clear every grade in this tab?')){labels.clear();refresh(true);}};
+$('#save').onclick=()=>{
+  const data = [];
+  for (const [key,grades] of labels) {
+    const [query,all]=JSON.parse(key), b=+$('#b').value;
+    const runs=rank(index,query,b,all);
+    const entries=list=>list.map(x=>x.doc.path);
+    data.push({query,all,b,grades:Object.fromEntries(grades),bm25:entries(runs.bm25),frequency:entries(runs.frequency)});
+  }
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+  const a=el('a','');a.href=url;a.download='judgments.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),10000);
+};
+refresh(false);
+
+</script>
+</html>

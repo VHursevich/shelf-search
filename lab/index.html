@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Shelf Search</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#282823;background:#f6f5f2;font:16px/1.53 Arial,sans-serif}
+header,section,main,footer{max-width:1220px;margin:auto;padding:20px 34px}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding-top:27px;border-bottom:1px solid #d6d4cd}
+h1,h2,h3,p{margin:0}
+h1{font-size:23px;letter-spacing:-.05em;display:flex;align-items:center;gap:12px}
+h1 svg{width:26px;height:26px}
+small,.mono,footer,aside,.stats,th,td{font:13px/1.55 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+small,footer,aside,.muted{color:#64635d}
+button,input,select{font:inherit;color:inherit}
+button,select{background:transparent;cursor:pointer;border:0;padding:5px 8px}
+button:disabled{opacity:.5;cursor:default}
+button:not(:disabled):hover{background:#e2e1da}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #455bce;outline-offset:3px}
+#search{background:transparent;border:0;outline:0;flex:1;min-width:0;font:500 clamp(31px,4vw,48px)/1.2 Arial,sans-serif;letter-spacing:-.04em;padding:0}
+.searchbar{display:flex;align-items:center;gap:14px;border-bottom:2px solid #282823;padding:12px 0}
+.searchbar:focus-within{border-color:#455bce}
+.searchbar svg{width:30px}
+#mode{font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#mode button{border:1px solid #b5b4aa;padding:5px 14px}
+#mode button[aria-pressed=true]{background:#22251e;color:white;border-color:#22251e}
+#mode label{margin-left:8px}
+#mode input[type=checkbox]{accent-color:#363d30}
+#tuning{display:flex;align-items:center;gap:8px;font-size:14px}
+#tuning input{width:92px;accent-color:#343b32}
+#controls{margin-top:16px}
+#examples{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding-top:10px;font-size:14px}
+#examples button{padding:1px 5px;text-decoration:underline;text-decoration-color:#a3a398;text-underline-offset:3px}
+main{display:grid;grid-template-columns:37% 1fr;padding-top:4px;align-items:start}
+section{padding-top:12px}
+#results{border-top:1px solid #c9c7bc;overflow:auto;max-height:68vh}
+#results button{display:grid;grid-template-columns:24px minmax(0,1fr) 58px;gap:8px;align-items:center;padding:17px 12px;width:100%;text-align:left;border-bottom:1px solid #cfcdc4}
+#results .title{display:block;font:600 16px/1.35 Arial,sans-serif}
+#results small{display:block;font-size:12px}
+#results .score{text-align:right;font-size:14px}
+#results button[aria-current=true]{background:#f9e679}
+article{background:white;padding:30px 38px;min-height:450px;box-shadow:0 2px 6px #2626220a;border:1px solid #dad9d3}
+article h2{margin:12px 0 18px;font:600 clamp(24px,2.4vw,34px)/1.12 Arial,sans-serif;letter-spacing:-.045em}
+article p{font-size:17px;line-height:1.55;margin-bottom:14px;max-width:72ch;white-space:pre-wrap}
+article,nav,td,th{overflow-wrap:anywhere;min-width:0}
+mark{background:#fff0a5;padding:0 1px}
+table{width:100%;text-align:right;border-collapse:collapse;table-layout:fixed;margin:24px 0 8px}
+td,th{border-bottom:1px solid #dfded7;padding:6px 2px}
+th:first-child,td:first-child{text-align:left;width:30%}
+th{color:#66665d}
+td:last-child{font-weight:bold;background:#f5f4ef}
+aside{margin-bottom:20px}
+.stats{border-bottom:1px solid #c6c6bd;padding:0 0 12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#grades{border-top:1px solid #deded7;padding-top:14px;margin-top:18px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+#grades button{width:32px;height:32px;border:1px solid #aaa99f}
+#grades button[aria-pressed=true]{background:#272722;color:white}
+footer{padding-top:12px;border-top:1px solid #d6d4cd}
+footer button{border:1px solid #bbbbae}
+details{width:100%;max-width:85ch}
+summary{cursor:pointer}
+#problem{color:#953719}
+@media(max-width:740px){header,main,footer,section{padding:15px 16px}header{gap:4px}main{display:block;padding-top:0}#results{max-height:202px}#results button{padding:10px 8px;grid-template-columns:15px 1fr 48px}article{padding:20px 14px}#mode{gap:5px;font-size:14px}#mode label{margin-left:0}#mode button{padding:5px 8px}article p{font-size:16px}.searchbar{padding:3px 0 10px}#examples{font-size:13px}#tuning{font-size:13px}td,th{font-size:11px}}
+</style>
+<header>
+<h1><svg viewBox="0 0 28 28" aria-hidden="true"><path stroke="currentColor" stroke-width="4" d="M3 3v22M10 3v22M16 4l8 21"/></svg>Shelf Search</h1>
+<small id="size"></small>
+</header>
+<section aria-label="Search">
+<div class="searchbar"><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M19 19l9 9"/></svg>
+<input type="search" id="search" autocomplete="off" spellcheck="false" aria-label="Search notes" placeholder="Search notes"></div>
+<div id="examples"></div>
+<div id="controls" class="row"><div id="mode">
+<button id="bm25">BM25</button><button id="frequency">Word count</button>
+<label><input type="checkbox" id="all"> All words</label>
+</div>
+<label id="tuning">Length penalty <input id="b" type="range" min="0" max="1" step=".05" value=".75"><output id="weight" for="b">0.75</output></label></div>
+<div id="problem" role="status"></div>
+</section>
+<main><nav aria-label="Search results" id="results"></nav><article aria-live="polite"></article></main>
+<footer>
+<span id="progress"></span>
+<div class="row"><button id="save">Export judgments ↓</button><button id="reset">Clear labels</button></div>
+<details><summary>How to compare the rankings</summary>
+<p>Choose a query. Switch between weighted word count and BM25. Both count a title hit twice. BM25 also discounts common terms, repeated words and long documents. Set the length penalty to zero to disable the length adjustment.</p>
+<p>Select any result to inspect it. Grade its relevance from 0 (unrelated) to 4 (exact answer). A second click clears a grade. Labels are kept for each query in this tab only. The export includes both rankings at the current length penalty, note paths and your labels. It contains no note bodies.</p>
+<p>Quotes require a phrase. Prefix a word with a minus to exclude it. Restrict results by folder with in:folder. This file works offline. All indexed text is embedded in the file.</p>
+</details>
+</footer>
+<script id="data" type="application/json">{{records}}</script>
+<script>
+/*SCRIPT*/
+</script>
+</html>
