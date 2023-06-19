@@ -14,3 +14,6 @@ jobs:
           python3 -m shelf find 'temperature in:forest' --json
           python3 -m shelf evaluate examples/relevance.jsonl -k 3 > scores.json
           python3 -c "import json; assert json.load(open('scores.json'))['recall'] == 1"
+      - run: node --version
+      - run: python3 -m shelf --db demo.sqlite index examples/logbook
+      - run: python3 -m shelf --db demo.sqlite bundle offline.html && cmp offline.html docs/index.html

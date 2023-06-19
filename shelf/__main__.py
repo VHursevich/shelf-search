@@ -5,6 +5,8 @@ from dataclasses import asdict
 from pathlib import Path
 
 from .evaluate import evaluate
+from .bundle import bundle
+from .judgments import convert
 from .search import search
 from .store import open_index, rebuild
 
@@ -23,6 +25,15 @@ def main(argv=None):
     find.add_argument("--explain", action="store_true")
     find.add_argument("--json", action="store_true")
     sub.add_parser("stats", help="show coverage and frequent terms")
+    offline = sub.add_parser(
+        "bundle", help="export all indexed text to a standalone HTML file"
+    )
+    offline.add_argument("target", type=Path)
+    convert_cmd = sub.add_parser(
+        "trec", help="convert graded browser results to two runs and qrels"
+    )
+    convert_cmd.add_argument("grades", type=Path)
+    convert_cmd.add_argument("directory", type=Path)
     ev = sub.add_parser("evaluate")
     ev.add_argument("cases", type=Path)
     for cmd in (ev, find):
@@ -31,6 +42,12 @@ def main(argv=None):
     try:
         if args.task == "index":
             result = asdict(rebuild(args.folder, args.db))
+        elif args.task == "bundle":
+            result = bundle(args.db, args.target)
+        elif args.task == "trec":
+            result = convert(
+                json.loads(args.grades.read_text(encoding="utf-8")), args.directory
+            )
         elif args.task == "stats":
             with open_index(args.db) as db:
                 total, words = db.execute(
